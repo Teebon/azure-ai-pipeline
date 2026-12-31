@@ -1,0 +1,11 @@
+{
+  "name": "pipeline-contract-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext check.ts"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2"
+  }
+}

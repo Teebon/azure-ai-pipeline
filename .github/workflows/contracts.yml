@@ -1,0 +1,32 @@
+name: Pipeline type contracts
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts --no-fund --no-audit --prefix ci/contracts
+      - run: npm --prefix ci/contracts test
+      - name: Verify rejection of an inconsistent fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$(mktemp -d)"
+          cp -R ci "$fixture/"
+          mkdir -p "$fixture/src"
+          sed 's/success: boolean/success: string/' src/types.ts > "$fixture/src/types.ts"
+          if cmp -s src/types.ts "$fixture/src/types.ts"; then exit 1; fi
+          cd "$fixture"
+          if npm --prefix ci/contracts test > result.log 2>&1; then
+            echo "Unexpected success on invalid input"
+            exit 1
+          fi
+          grep -Fq 'error TS' result.log
+          echo "Invalid fixture rejected"
